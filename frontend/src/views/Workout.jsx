@@ -51,6 +51,7 @@ import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEn
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import FocusView from './FocusView.jsx'
+import SprintView, { isSprintEntry } from './SprintView.jsx'
 import { withMeaning, historyAs, dbLoadFor, entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
@@ -985,6 +986,8 @@ function ActiveWorkout() {
   // A finished unit you tapped open again to look at or fix (Discord: "minimize completed exercises
   // so I view only what I have yet to do"). This screen's own memory: a reload folds it back.
   // Keyed by index like the units, so a different number of exercises starts over.
+  // Thilos Fork: Sprint-Ansicht offen, bis „Liste“ sie schließt (für dieses Training).
+  const [sprintOpen, setSprintOpen] = useState(true)
   const [openedState, setOpenedState] = useState(() => ({ len: A.entries.length, keys: new Set() }))
   const opened = openedState.len === A.entries.length ? openedState.keys : new Set()
   const finished = u => u.every(idx => A.entries[idx].sets.length > 0 && A.entries[idx].sets.every(s => s.done))
@@ -1930,7 +1933,14 @@ function ActiveWorkout() {
     }
   }, [])
 
+  // Thilos Fork: Sprint-Ansicht, wenn die aktuelle Übung der Sprint als Zeit-Satz ist.
+  const sprintIdx = thiloRules() && !editing && !A.backfill && A.entries.length && isSprintEntry(A.entries[cur], modeAt(cur)) ? cur : -1
+
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
+    {sprintIdx >= 0 && sprintOpen && <SprintView entryIdx={sprintIdx}
+      onStart={i => { if (i >= 0) startTimed(sprintIdx, i) }} onClose={() => setSprintOpen(false)} />}
+    {sprintIdx >= 0 && !sprintOpen && <Button variant="primary" icon="play" onClick={() => setSprintOpen(true)}
+      style={{ width: '100%', marginBottom: 10 }}>Sprint-Ansicht</Button>}
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}

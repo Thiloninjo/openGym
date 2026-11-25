@@ -1,0 +1,45 @@
+/* Thilos Fork: Sprint-Ansicht. Über der Pausen-Leiste (#timer 60), unter Sheets (#modal-root 100). */
+.sprintv{
+  position:fixed;inset:0;z-index:80;background:#000;color:#fff;
+  display:flex;flex-direction:column;
+  padding:calc(var(--sat, 0px) + 10px) 20px calc(var(--sab, 0px) + 28px);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+.sv-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sv-link,.sv-auto{
+  background:#1c1c1e;color:#fff;border:0;border-radius:999px;padding:10px 16px;
+  font:600 15px/1 inherit;
+}
+.sv-auto{color:#8e8e93}
+.sv-auto.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+
+.sv-dots{display:flex;justify-content:center;gap:8px;margin-top:22px;flex-wrap:wrap}
+.sv-dots i{width:12px;height:12px;border-radius:50%;background:#2c2c2e}
+.sv-dots i.d{background:var(--acc)}
+.sv-dots i.c{background:#fff}
+
+.sv-clock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.sv-label{font-family:var(--display, inherit);font-weight:700;font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:#8e8e93}
+.sv-big{
+  font-family:var(--display, inherit);font-weight:600;font-variant-numeric:tabular-nums;
+  font-size:min(42vw, 34vh);line-height:.95;letter-spacing:-.01em;white-space:nowrap;
+}
+.sv-sub{font-size:18px;color:#c7c7cc;margin-top:8px}
+.sv-work .sv-big,.sv-work .sv-label{color:var(--acc)}
+.sv-count .sv-big{color:#ff9f0a;font-size:min(60vw, 42vh)}
+.sv-rest .sv-big{color:#fff}
+.sv-done .sv-big{color:var(--acc);font-size:min(28vw, 22vh)}
+
+.sv-btns{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.sv-btns > span{width:112px}
+.sv-round{
+  width:112px;height:112px;border-radius:50%;border:0;
+  font:600 20px/1 inherit;color:#fff;
+  box-shadow:0 0 0 4px #000, 0 0 0 6px currentColor;
+}
+.sv-round:active{filter:brightness(1.25);transform:scale(.97)}
+.sv-green{background:#0a3d16;color:#30d158}
+.sv-red{background:#4a0e0b;color:#ff453a}
+.sv-gray{background:#333;color:#fff}
+/* Der große Start-Knopf ist das Wichtigste: auf schmalen Handys trotzdem groß. */
+.sv-green,.sv-red{width:136px;height:136px;font-size:24px}
