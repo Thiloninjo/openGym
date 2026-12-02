@@ -88,16 +88,19 @@ export default function ThiloHome() {
 
   const today = new Date()
   const iso = todayISO()
-  // Wie Home.jsx: ein Wochentag kann mehrere Routinen tragen; `routine` ist die erste.
+  // Ein Wochentag kann mehrere Routinen tragen. In Thilos Fork ist jede davon ein eigenes Training
+  // (thilo/docs/2026-12-02-getrennte-trainings.md): eine Karte je Routine, jede startet nur sich.
   const todayRoutines = effectiveRoutines(S, iso)
-  const routine = todayRoutines[0] || null
-  const todayName = todayRoutines.map(r => r.name).join(' + ')
   const todayOvr = S.dayPlan[iso] !== undefined && pinState(S, S.dayPlan[iso]) !== 'done'
   const editingSaved = !!S.active?.editingWorkoutId
   const loggedToday = S.workouts.filter(w => w.d === iso)
   const queueIds = queueOf(S)?.ids || []
-  const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
-  const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
+  const idsOf = w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId])
+  // Das Training, das eine Routine heute abgedeckt hat (das letzte), sonst null.
+  const doneFor = id => (!queueIds.includes(id) && loggedToday.filter(w => idsOf(w).includes(id)).at(-1)) || null
+  const sessions = todayRoutines.map(r => ({ r, done: doneFor(r.id) }))
+  const open = sessions.filter(s => !s.done)
+  const doneToday = (open.length ? null : loggedToday.at(-1)) || null
 
   const queue = queueView(S, iso)
   const rotating = scheduleModeOf(S) === 'rotation'
@@ -131,23 +134,24 @@ export default function ThiloHome() {
   // Headline: erste Zeile weiß, zweite in Lime.
   const head = S.active ? (editingSaved ? [t('Edit'), S.active.name] : [t('Workout'), t('running')])
     : doneToday ? [t('Today'), t('completed')]
-    : routine ? [t('Ready for'), todayName]
+    : open.length ? [t('Ready for'), open.map(s => s.r.name).join(' · ')]
     : [t('Rest day'), t('Recover')]
 
-  const onToday = () => { if (S.active) nav('/workout'); else if (todayRoutines.length) startFlow(effectiveRoutineIds(S, iso)); else dayOverrideSheet(iso) }
   const onQueueStart = id => { if (S.active) nav('/workout'); else startFlow([id]) }
 
-  // Karte „Heutiges Training“: Bild der ersten Übung, Name, Zeile darunter, runder Knopf.
-  const firstId = S.active ? S.active.entries?.[0]?.id : !doneToday ? routine?.ex?.[0]?.id : null
-  const firstEx = firstId ? exOr(firstId) : null
-  const exCount = todayRoutines.reduce((n, r) => n + (r.ex?.length || 0), 0)
-  const card = S.active
-    ? { title: S.active.name, sub: editingSaved ? t('Edit workout') : S.active.start > 0 ? <Elapsed start={S.active.start} /> : t('Resume'), icon: editingSaved ? 'pencil' : 'play', cls: ' live' }
-    : doneToday
-      ? { title: doneToday.name || t('Workout done'), sub: [t('Done'), ...(doneToday.end > doneToday.start ? [fmtDur(doneToday.end - doneToday.start)] : [])].join(' · '), icon: 'check', cls: ' done' }
-      : routine
-        ? { title: todayName + (todayOvr ? ' · ' + t('rescheduled') : ''), sub: tn('{0} exercise', '{0} exercises', exCount), icon: 'play', cls: '' }
-        : { title: t('Rest day'), sub: next ? t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name) : t('Plan the day'), icon: 'plus', cls: ' rest' }
+  // Karten „Heutiges Training“: Bild der ersten Übung, Name, Zeile darunter, runder Knopf.
+  // Läuft ein Training, steht nur dessen Karte da; sonst eine je Routine des Tages, jede startet
+  // nur ihre eigene Routine (nie mehrere zusammen).
+  const doneCard = w => ({ title: w.name || t('Workout done'), sub: [t('Done'), ...(w.end > w.start ? [fmtDur(w.end - w.start)] : [])].join(' · '), icon: 'check', cls: ' done', glyph: 'trophy' })
+  const cards = S.active
+    ? [{ key: 'live', title: S.active.name, sub: editingSaved ? t('Edit workout') : S.active.start > 0 ? <Elapsed start={S.active.start} /> : t('Resume'), icon: editingSaved ? 'pencil' : 'play', cls: ' live', firstId: S.active.entries?.[0]?.id, onClick: () => nav('/workout') }]
+    : sessions.length
+      ? sessions.map(({ r, done }) => done
+        ? { key: r.id, ...doneCard(done), onClick: () => startFlow([r.id]) }
+        : { key: r.id, title: r.name + (todayOvr ? ' · ' + t('rescheduled') : ''), sub: tn('{0} exercise', '{0} exercises', r.ex?.length || 0), icon: 'play', cls: '', firstId: r.ex?.[0]?.id, glyph: glyphOf(r.emoji), onClick: () => startFlow([r.id]) })
+      : doneToday
+        ? [{ key: 'done', ...doneCard(doneToday), onClick: () => dayOverrideSheet(iso) }]
+        : [{ key: 'rest', title: t('Rest day'), sub: next ? t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name) : t('Plan the day'), icon: 'plus', cls: ' rest', glyph: 'moon', onClick: () => dayOverrideSheet(iso) }]
 
   const bw = lastBW(S)
   const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
@@ -204,16 +208,19 @@ export default function ThiloHome() {
     </div>
 
     <h4 className="th-sec">{t("Today's workout")}</h4>
-    <div className={'card tappable th-today' + card.cls} {...tappable(onToday)}>
-      <div className="th-today-img">
-        {firstEx && !firstEx.missing ? <Thumb ex={firstEx} /> : <Icon name={routine && !doneToday ? glyphOf(routine.emoji) : doneToday ? 'trophy' : 'moon'} />}
+    {cards.map(card => {
+      const firstEx = card.firstId ? exOr(card.firstId) : null
+      return <div key={card.key} className={'card tappable th-today' + card.cls} {...tappable(card.onClick)}>
+        <div className="th-today-img">
+          {firstEx && !firstEx.missing ? <Thumb ex={firstEx} /> : <Icon name={card.glyph || 'play'} />}
+        </div>
+        <div className="th-today-m">
+          <div className="th-today-t">{card.title}</div>
+          <div className="th-today-s">{card.sub}</div>
+        </div>
+        <span className="th-play" aria-hidden="true"><Icon name={card.icon} /></span>
       </div>
-      <div className="th-today-m">
-        <div className="th-today-t">{card.title}</div>
-        <div className="th-today-s">{card.sub}</div>
-      </div>
-      <span className="th-play" aria-hidden="true"><Icon name={card.icon} /></span>
-    </div>
+    })}
     {!S.active && <div className="th-alt">
       <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={() => nav('/workout')}>{t('Choose a different workout')}</Button>
     </div>}

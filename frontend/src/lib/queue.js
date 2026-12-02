@@ -41,6 +41,7 @@
 // workout from a past week that happens to carry this week's name must never count.
 
 import { isoOf, weekKey, weekStartOf } from './format.js'
+import { thiloRules } from './thilo-rules.js'
 
 const routineIdsOf = w => (Array.isArray(w.routineIds) ? w.routineIds : (w.routineId ? [w.routineId] : []))
 const nameParts = w => String(w.name || '').split(' + ')
@@ -189,7 +190,9 @@ export function weekTally(S, today) {
   // `q.ids`, but a weekday pointer to it is still not a day you planned yourself.
   const unqueued = id => !(q && S.queue.ids.includes(id))
   const ownIds = ids => [].concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id))
-  const ownDays = Object.values(S.week || {}).filter(ids => ownIds(ids).length).length
+  // Thilos Fork: jede Routine eines Tages ist ein eigenes Training (thilo/docs/2026-12-02-getrennte-
+  // trainings.md), also zählt jede einzeln als geplant, nicht der Tag.
+  const ownDays = Object.values(S.week || {}).reduce((n, ids) => n + (thiloRules() ? ownIds(ids).length : ownIds(ids).length ? 1 : 0), 0)
   if (!q) return { done: thisWeek.length, planned: ownDays }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts
   // (by date, not array position — a backfilled log is not always in order); every other

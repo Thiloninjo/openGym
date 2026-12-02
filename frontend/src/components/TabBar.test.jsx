@@ -7,9 +7,11 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TabBar from './TabBar.jsx'
 import { DEF, useStore } from '../store/useStore.js'
+import { setThiloRules } from '../lib/thilo-rules.js'
 
+const navSpy = vi.fn()
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => () => {},
+  useNavigate: () => navSpy,
   useLocation: () => ({ pathname: '/home' }),
 }))
 
@@ -113,5 +115,33 @@ describe('the tab icons and labels', () => {
       act(() => { useStore.getState().update(s => { s.active.editingWorkoutId = 'w1' }, false) })
       expect(label(tabs()[2])).toBe('Edit workout')
     } finally { vi.useRealTimers() }
+  })
+})
+
+describe('Thilos Fork: Start bei mehreren Routinen am Tag', () => {
+  const two = [{ id: 'r1', name: 'Sprints', ex: [{ id: '5216' }] }, { id: 'r2', name: 'Bauch zu Hause', ex: [{ id: '0001' }] }]
+  const day = new Date().getDay()
+
+  it('startet nichts zusammen, sondern öffnet die Auswahl', () => {
+    const onStart = vi.fn()
+    useStore.setState(s => ({ S: { ...s.S, routines: two, week: { [day]: ['r1', 'r2'] }, dayPlan: {} } }))
+    setThiloRules(true)
+    try {
+      act(() => { root.render(<TabBar onStart={onStart} />) })
+      act(() => { tabs()[2].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+      expect(onStart).not.toHaveBeenCalled()
+      expect(navSpy).toHaveBeenCalledWith('/workout')
+    } finally { setThiloRules(false) }
+  })
+
+  it('eine einzelne Routine startet weiter direkt', () => {
+    const onStart = vi.fn()
+    useStore.setState(s => ({ S: { ...s.S, routines: two, week: { [day]: ['r1'] }, dayPlan: {} } }))
+    setThiloRules(true)
+    try {
+      act(() => { root.render(<TabBar onStart={onStart} />) })
+      act(() => { tabs()[2].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+      expect(onStart).toHaveBeenCalledWith(['r1'])
+    } finally { setThiloRules(false) }
   })
 })

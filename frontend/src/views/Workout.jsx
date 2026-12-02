@@ -77,7 +77,12 @@ function StartChooser() {
         <div><div className="big">{todayName}</div><div className="muted small">{exCount(todayRoutines.reduce((n, r) => n + r.ex.length, 0))}</div></div>
         <span className="lrow-i" style={{ width: 38, height: 38, borderRadius: 9, fontSize: 22 }}><Icon name={glyphOf(todayRoutines[0].emoji)} /></span>
       </div>
-      <Button variant="primary" icon="play" onClick={() => startFlow(todayIds)}>{t('Start {0}', todayName)}</Button>
+      {/* Thilos Fork: jede Routine des Tages ist ein eigenes Training, ein Knopf je Routine
+          (thilo/docs/2026-12-02-getrennte-trainings.md). */}
+      {thiloRules() && todayRoutines.length > 1
+        ? todayRoutines.map((r, i) => <div key={r.id} style={i ? { marginTop: 8 } : undefined}>
+          <Button variant={i ? 'tinted' : 'primary'} icon="play" onClick={() => startFlow([r.id])}>{t('Start {0}', r.name)}</Button></div>)
+        : <Button variant="primary" icon="play" onClick={() => startFlow(todayIds)}>{t('Start {0}', todayName)}</Button>}
     </div>}
     {others.length > 0 && <><h4 className="sec">{t('Other routines')}</h4>
       <div className="list">{others.map(r => <div key={r.id} className="item" onClick={() => startFlow([r.id])}>

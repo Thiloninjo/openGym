@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
+import { thiloRules } from '../lib/thilo-rules.js'
 import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
@@ -45,7 +46,11 @@ export default function TabBar({ onStart }) {
     if (!S.active) {
       // A weekday can hold several routines; start the combined session if any of them has
       // exercises, otherwise fall through to the picker.
-      if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
+      // Thilos Fork: jede Routine ist ein eigenes Training; bei mehreren geht es zur Auswahl
+      // (thilo/docs/2026-12-02-getrennte-trainings.md).
+      const todays = effectiveRoutines(S, todayISO()).filter(r => r.ex.length)
+      if (thiloRules() && todays.length > 1) { nav('/workout'); return }
+      if (todays.length) { onStart(effectiveRoutineIds(S, todayISO())); return }
     }
     nav('/workout')
   }

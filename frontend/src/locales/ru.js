@@ -2282,4 +2282,5 @@ export default {
   'last time {0}': 'last time {0}',
   '{0} of {1} exercises up': '{0} of {1} exercises up',
   '+{0} reps': '+{0} reps',
+  'Log {0}': 'Log {0}',
 }

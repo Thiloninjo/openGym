@@ -2244,7 +2244,11 @@ function DayOverride({ iso, close }) {
   return <>
     <h3>{fmtDate(iso, true)}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}{changed && <span style={{ color: 'var(--orange)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
-    {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
+    {/* Thilos Fork: jede Routine des Tages ist ein eigenes Training, auch beim Nachtragen
+        (thilo/docs/2026-12-02-getrennte-trainings.md). */}
+    {missed && (thiloRules() && effIds.length > 1
+      ? effIds.map(id => <div key={id} style={{ marginBottom: 8 }}><Button variant="primary" icon="checkCircle" onClick={() => { close(); logPastWorkoutSheet({ iso, routineIds: [id] }) }}>{t('Log {0}', st.routines.find(r => r.id === id)?.name || '')}</Button></div>)
+      : <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>)}
     {canNote && <div className="day-note" style={{ marginBottom: 14 }}>
       <div className="item day-note-row" {...tappable(() => dayNoteSheet(iso))}>
         <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name={note?.tag ? DAY_NOTE_ICON[note.tag] : 'note'} /></span>

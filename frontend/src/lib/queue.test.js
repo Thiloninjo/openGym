@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { setThiloRules } from './thilo-rules.js'
 import { queueDone, queueRemaining, queueNext, queueView, weekTally, pinState, queueOf } from './queue.js'
 
 // The DONE RULE is shared with the api's reminder copy (and any planner writing S.queue); these
@@ -333,5 +334,14 @@ describe('queueOf — the shared normalization', () => {
   it('a repeated id is one chip, not two', () => {
     const st = S({ queue: { ids: ['d1', 'd1', 'd2'], since: SINCE, startsOn: '2026-09-07', label: 'US W1' } })
     expect(queueView(st, TODAY).items.map(i => i.id)).toEqual(['d1', 'd2'])
+  })
+})
+
+describe('weekTally — Thilos Fork: jede Routine eines Tages ist ein eigenes Training', () => {
+  it('zählt jede Routine eines Tages als geplant, nicht den Tag', () => {
+    const s = S({ queue: null, week: { 1: ['own'], 3: ['own', 'd1'], 5: [] } })
+    setThiloRules(true)
+    try { expect(weekTally(s, TODAY)).toEqual({ done: 0, planned: 3 }) } finally { setThiloRules(false) }
+    expect(weekTally(s, TODAY)).toEqual({ done: 0, planned: 2 })
   })
 })

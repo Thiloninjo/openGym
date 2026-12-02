@@ -2298,4 +2298,6 @@ export default {
   'last time {0}': 'letztes Mal {0}',
   '{0} of {1} exercises up': '{0} von {1} Übungen gesteigert',
   '+{0} reps': '+{0} Wdh.',
+  // Thilos Fork: getrennte Trainings je Routine (thilo/docs/2026-12-02-getrennte-trainings.md)
+  'Log {0}': '{0} eintragen',
 }

@@ -132,3 +132,36 @@ describe('ThiloHome — Heutiges Training', () => {
     expect(dayOverrideSheet).toHaveBeenCalledWith(todayISO())
   })
 })
+
+describe('ThiloHome — getrennte Trainings am selben Tag', () => {
+  const two = [...routines, { id: 'r2', name: 'Bauch zu Hause', emoji: null, ex: [{ id: '0001' }] }]
+  const bothToday = () => ({ routines: two, week: { ...everyDay, [new Date().getDay()]: ['r1', 'r2'] } })
+
+  it('zeigt je Routine eine eigene Karte, jede startet nur sich', () => {
+    setS(bothToday()); mount()
+    const cards = [...host.querySelectorAll('.th-today')]
+    expect(cards.map(c => c.querySelector('.th-today-t').textContent)).toEqual(['Push', 'Bauch zu Hause'])
+    click(cards[1])
+    expect(startFlow).toHaveBeenCalledWith(['r2'])
+    expect(startFlow).not.toHaveBeenCalledWith(['r1', 'r2'])
+    expect(head()).toEqual(['Ready for', 'Push · Bauch zu Hause'])
+  })
+
+  it('eins erledigt: dessen Karte ist fertig, das andere bleibt offen', () => {
+    setS({ ...bothToday(), workouts: [{ id: 'w1', d: todayISO(), routineIds: ['r2'], name: 'Bauch zu Hause', start: 0, end: 10 * 60000, entries: [] }] }); mount()
+    const cards = [...host.querySelectorAll('.th-today')]
+    expect(cards[0].classList.contains('done')).toBe(false)
+    expect(cards[1].classList.contains('done')).toBe(true)
+    expect(cards[1].querySelector('.th-today-s').textContent).toBe('Done · 10 min')
+    expect(head()).toEqual(['Ready for', 'Push'])
+  })
+
+  it('beide erledigt: heute erledigt', () => {
+    setS({ ...bothToday(), workouts: [
+      { id: 'w1', d: todayISO(), routineIds: ['r2'], name: 'Bauch zu Hause', start: 0, end: 0, entries: [] },
+      { id: 'w2', d: todayISO(), routineIds: ['r1'], name: 'Push', start: 0, end: 0, entries: [] },
+    ] }); mount()
+    expect(head()).toEqual(['Today', 'completed'])
+    expect([...host.querySelectorAll('.th-today.done')]).toHaveLength(2)
+  })
+})
