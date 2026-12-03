@@ -1379,6 +1379,12 @@ describe('effectiveRoutineIds / effectiveRoutines', () => {
     expect(effectiveRoutineIds(S({ 3: ['r1', 'r2'] }, { [ISO]: 'r2' }), ISO)).toEqual(['r2'])
     expect(effectiveRoutineIds(S({ 3: ['r1', 'r2'] }, { [ISO]: 'rest' }), ISO)).toEqual([])
   })
+  it("Thilos Fork: a list override is the day's whole plan; unknown and doubled ids drop out", () => {
+    expect(effectiveRoutineIds(S({ 3: ['r1'] }, { [ISO]: ['r2', 'r1'] }), ISO)).toEqual(['r2', 'r1'])
+    expect(effectiveRoutineIds(S({ 3: ['r1'] }, { [ISO]: ['gone', 'r2', 'r2'] }), ISO)).toEqual(['r2'])
+    expect(effectiveRoutineIds(S({ 3: ['r1'] }, { [ISO]: ['gone'] }), ISO)).toEqual(['r1'])
+    expect(effectiveRoutineId(S({}, { [ISO]: ['r2', 'r1'] }), ISO)).toBe('r2')
+  })
   it('the singular wrappers return [0] ?? null', () => {
     expect(effectiveRoutineId(S({ 3: ['r1', 'r2'] }), ISO)).toBe('r1')
     expect(effectiveRoutine(S({ 3: ['r1', 'r2'] }), ISO).name).toBe('A')

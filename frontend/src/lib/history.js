@@ -456,13 +456,26 @@ export function bestWeightFor(S, exId, as) {
   return best
 }
 /**
+ * Thilos Fork: a per-date override that is a list of routine ids (effectiveRoutineIds). The ids
+ * that still name a routine, each once, in order; null when `ov` is no list or none of it is left
+ * (then the day reads as if it had no override, like a scalar one naming a deleted routine).
+ * Same rule as dayListOf in api/queue.js.
+ */
+export function dayListOf(S, ov) {
+  if (!Array.isArray(ov)) return null
+  const ids = ov.filter((id, i) => typeof id === 'string' && ov.indexOf(id) === i && S.routines.some(r => r.id === id))
+  return ids.length ? ids : null
+}
+/**
  * The routines planned for a date, in merge order. Plural is the primary form now that a
  * weekday can hold several routines (`S.week[wd]` is `string[]`); the singular helpers below
  * are thin wrappers. `[]` — a stray empty array, or a key that is absent — all mean rest, so
  * "is this a rest day?" is `effectiveRoutineIds(S, iso).length === 0`.
  *
- * `S.dayPlan[iso]` stays scalar (a routine id, the `'rest'` sentinel, or undefined): the
- * per-date override and Start-time are single-pick. All array-tolerance is on `S.week`.
+ * `S.dayPlan[iso]` is a routine id, the `'rest'` sentinel, or undefined; the day sheet and
+ * Start-time are single-pick. Thilos Fork (thilo/docs/2026-12-03-tagesplan-mehrere.md): it may
+ * also be a list of routine ids, set from outside the app (Coach-Hook `set-day`), which is the
+ * day's whole plan in place of the weekday's (dayListOf).
  *
  * A coach week (`S.queue`, lib/queue.js) has no weekdays: its sessions are done in order, and
  * the first undone one is today's session — so it goes in front of whatever the weekday
@@ -477,6 +490,8 @@ export function bestWeightFor(S, exId, as) {
 export function effectiveRoutineIds(S, iso, today = todayISO()) {
   const ov = S.dayPlan[iso]
   if (ov === 'rest') return []
+  const list = dayListOf(S, ov)
+  if (list) return list
   const pin = pinState(S, ov)
   if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
   const wd = new Date(iso + 'T12:00:00').getDay()
