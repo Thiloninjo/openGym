@@ -43,6 +43,23 @@ export function liveConfig(base, cfg) {
   return out
 }
 
+/**
+ * Das Ziel einer per `add` neu eingefügten Übung: `liveConfig` und dazu die Zählweise aus `cfg`.
+ * Nennt der Auftrag nur Sekunden (keine Wdh.), wird gehalten statt gezählt (Plank 10 min =
+ * `{sets: 1, sec: 600}`); nennt er nur Wdh. bei einer sonst gehaltenen Übung, wird gezählt.
+ * Cardio bleibt Cardio. Ohne diese Ableitung kam eine Plank als „0 × 10“ an.
+ */
+export function liveAddConfig(base, cfg) {
+  const out = liveConfig(base, cfg)
+  if (!isMap(cfg)) return out
+  const b = isMap(base) ? base : {}
+  if (b.mode === 'cardio' || (b.mode === undefined && b.min !== undefined)) return out
+  const hasSec = isInt(cfg.sec, 1, 3600), hasReps = isInt(cfg.reps, 1, 100)
+  if (hasSec && !hasReps) out.mode = 'time'
+  else if (hasReps && !hasSec && out.mode === 'time') out.mode = 'reps'
+  return out
+}
+
 // Gewicht aus cfg (null = 0), oder undefined, wenn cfg keins nennt.
 const weightOf = cfg => (cfg?.weight === null ? 0 : isNum(cfg?.weight, 0, 1000) ? cfg.weight : undefined)
 

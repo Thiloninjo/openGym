@@ -50,7 +50,7 @@ Jeder Auftrag hat vom Server `oid` (eindeutig), `ts` (ms) und `by` ('Coach' | 'C
 | `op` | Felder | Wirkung in der App |
 |---|---|---|
 | `swap` | `exId`, `newExId`, `cfg?`, `note?` | Wie `live-swap`: erster nicht ganz erledigter Eintrag mit `exId` wird getauscht. |
-| `add` | `exId`, `cfg?`, `pos?`, `now?` | Neue Übung ins Training. `pos`: `'next'` (Standard, direkt nach der aktuellen Übung `a.cur`), `'end'` oder Zahl (1-basiert). `now: true` wählt sie als aktuelle Übung. Aufbau wie „Übung hinzufügen“ in der App (Verlauf, Progression), `cfg` darüber. |
+| `add` | `exId`, `cfg?`, `pos?`, `now?` | Neue Übung ins Training. `pos`: `'next'` (Standard, direkt nach der aktuellen Übung `a.cur`), `'end'` oder Zahl (1-basiert). `now: true` wählt sie als aktuelle Übung. Aufbau wie „Übung hinzufügen“ in der App (Verlauf, Progression), `cfg` darüber. Nur `sec` ohne `reps` → gehaltene Übung (Plank 10 min = `{sets:1, sec:600}`), nur `reps` bei sonst gehaltener Übung → Wdh.; ab App-Build 14. |
 | `update` | `exId`, `cfg` | Erster nicht ganz erledigter Eintrag: Ziel ändern; offene Arbeitssätze bekommen Gewicht/Wdh./Sekunden aus `cfg`; `sets` fügt offene Sätze hinzu oder nimmt offene Sätze hinten weg (erledigte nie). |
 | `set` | `exId`, `n`, `w?`, `r?`, `sec?`, `min?`, `done?`, `entry?` | Satz `n` (1-basiert in `sets`) des Eintrags ändern; `n = Anzahl + 1` hängt einen Satz an. `entry` (1-basiert) wählt bei mehrfach vorkommender Übung das Vorkommen, sonst das erste. |
 | `remove` | `exId` | Erster nicht ganz erledigter Eintrag: ohne erledigte Sätze ganz weg, sonst nur seine offenen Sätze. |

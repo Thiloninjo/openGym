@@ -25,7 +25,7 @@ import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/co
 import { RTL_LANGS, exerciseNameFor } from '../lib/i18n-core.js'
 import { applyCoachLive } from '../lib/coach-live.js'
 import { buildSwapReplacement } from '../lib/swap-replacement.js'
-import { applyLiveOps, liveConfig, movedAny } from '../lib/live-ops.js'
+import { applyLiveOps, liveAddConfig, movedAny } from '../lib/live-ops.js'
 import { buildAddedEntry, addSeedConfig } from '../lib/active-exercise-add.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
 
@@ -1401,7 +1401,7 @@ export const useStore = create((set, get) => {
           build: (current, exId, cfg, a) => buildSwapReplacement({ ...S0, active: a }, current, exId, cfg),
           buildNew: (exId, cfg, a) => {
             const st = { ...S0, active: a }
-            return buildAddedEntry(st, exId, liveConfig(addSeedConfig(st, exId), cfg))
+            return buildAddedEntry(st, exId, liveAddConfig(addSeedConfig(st, exId), cfg))
           },
           nameOf: id => exerciseNameFor(exOr(id)),
           unit: S0.unit,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyLiveOps, liveConfig, movedAny, targetText, LIVE_DONE_MAX } from './live-ops.js'
 import { buildAddedEntry, addSeedConfig } from './active-exercise-add.js'
-import { liveConfig as cfgOf } from './live-ops.js'
+import { liveConfig as cfgOf, liveAddConfig } from './live-ops.js'
 
 // 0334 Seitheben (KH), 0584 Seitheben (Maschine), 0025 Bankdrücken, 0027 Rudern, 0739 Beinpresse.
 const NAMES = { '0334': 'Seitheben', '0584': 'Seitheben Maschine', '0025': 'Bankdrücken', '0027': 'Rudern', '0739': 'Beinpresse' }
@@ -161,6 +161,27 @@ describe('add', () => {
     expect(e.target).toMatchObject({ sets: 2, reps: 12, weight: 75 })
     expect(e.sets).toHaveLength(2)
     expect(e.sets.every(s => s.w === 75 && !s.done)).toBe(true)
+  })
+})
+
+describe('add: Zählweise aus cfg', () => {
+  const S = { unit: 'kg', routines: [], exWeights: {}, customEx: [], bodyweight: [], workouts: [] }
+  const real = { ...helpers, buildNew: (exId, cfg, a) => { const st = { ...S, active: a }; return buildAddedEntry(st, exId, liveAddConfig(addSeedConfig(st, exId), cfg)) } }
+
+  it('nur Sekunden: gehalten (Plank 10 min), nicht 0 × 10', () => {
+    const r = applyLiveOps(workout([entry('0025')]), [op({ op: 'add', exId: '0463', cfg: { sets: 1, sec: 600 } })], real)
+    const e = r.active.entries[1]
+    expect(e.target).toMatchObject({ mode: 'time', sets: 1, sec: 600 })
+    expect(e.sets).toHaveLength(1)
+    expect(e.sets[0]).toMatchObject({ sec: 600, done: false })
+    expect(e.sets[0].r).toBeUndefined()
+  })
+
+  it('liveAddConfig: Wdh. bei gehaltener Übung zählt, Cardio bleibt Cardio, beides genannt ändert nichts', () => {
+    expect(liveAddConfig({ sets: 3, sec: 45, weight: 0, mode: 'time' }, { reps: 12 }).mode).toBe('reps')
+    expect(liveAddConfig({ sets: 1, min: 20, speed: 8 }, { sec: 600 }).mode).toBeUndefined()
+    expect(liveAddConfig({ sets: 3, reps: 10, mode: 'reps' }, { sec: 30, reps: 10 }).mode).toBe('reps')
+    expect(liveAddConfig({ sets: 3, reps: 10, mode: 'reps' }, { weight: 20 }).mode).toBe('reps')
   })
 })
 
