@@ -50,11 +50,36 @@ export function coachConfig(current, newExId, cfg) {
 
 // Ein ausdrücklich genanntes Gewicht gilt für die Arbeitssätze, auch wenn der Aufbau aus dem
 // Verlauf ein anderes vorgeschlagen hätte.
-function withWeight(rep, w) {
+export function withWeight(rep, w) {
   if (!Number.isFinite(w)) return rep
   const out = { ...rep, target: { ...(rep.target || {}), weight: w } }
   if (Array.isArray(rep.sets)) out.sets = rep.sets.map(s => (s && !s.done && !isWarmupRow(s) && typeof s.w === 'number' ? { ...s, w } : s))
   return out
+}
+
+/**
+ * Tauscht den Eintrag `idx` des laufenden Trainings `a` (wird verändert) gegen `newExId`, wie im
+ * manuellen Tausch: Einstellungen nach coachConfig, Aufbau über `build(current, newExId, cfg)`,
+ * ein ausdrückliches Gewicht auf den offenen Arbeitssätzen; neben erledigte Sätze eingefügt, im
+ * Supersatz in der Gruppe. Zurück das Ergebnis von swapActiveExercise (`{inserted, index}`), oder
+ * null, wenn nichts getauscht wurde. Auch der Live-Auftrag `swap` (lib/live-ops.js) geht hier durch.
+ */
+export function swapOne(a, idx, newExId, cfgIn, build) {
+  const current = a.entries[idx]
+  const cfg = coachConfig(current, newExId, cfgIn)
+  let rep = build(current, newExId, cfg)
+  if (!rep) return null
+  if (isMap(cfgIn) && Number.isFinite(cfgIn.weight)) rep = withWeight(rep, cfgIn.weight)
+  const oldCur = a.cur
+  const res = swapActiveExercise(a, idx, rep, { loggedConfirmed: true, groupDisposition: 'keep' })
+  if (!res || res.needsConfirmation) return null
+  // Wer gerade an der getauschten Übung ist, landet auf dem Ersatz; sonst bleibt die Auswahl
+  // auf ihrer Übung, auch wenn ein eingefügter Ersatz sie eins weiter schiebt.
+  if (idx !== oldCur) {
+    if (oldCur == null) delete a.cur
+    else a.cur = res.inserted && res.index <= oldCur ? oldCur + 1 : oldCur
+  }
+  return res
 }
 
 /**
@@ -97,20 +122,8 @@ export function applyCoachLive(active, coachLive, doneId, helpers = {}) {
       notices.push(there ? `Coach: ${nameOf(op.exId)} ist schon erledigt` : `Coach: ${nameOf(op.exId)} nicht im Training gefunden`)
       continue
     }
-    const current = a.entries[idx]
-    const cfg = coachConfig(current, op.newExId, op.cfg)
-    let rep = build(current, op.newExId, cfg)
-    if (!rep) continue
-    if (isMap(op.cfg) && Number.isFinite(op.cfg.weight)) rep = withWeight(rep, op.cfg.weight)
-    const oldCur = a.cur
-    const res = swapActiveExercise(a, idx, rep, { loggedConfirmed: true, groupDisposition: 'keep' })
-    if (!res || res.needsConfirmation) continue
-    // Wer gerade an der getauschten Übung ist, landet auf dem Ersatz; sonst bleibt die Auswahl
-    // auf ihrer Übung, auch wenn ein eingefügter Ersatz sie eins weiter schiebt.
-    if (idx !== oldCur) {
-      if (oldCur == null) delete a.cur
-      else a.cur = res.inserted && res.index <= oldCur ? oldCur + 1 : oldCur
-    }
+    const res = swapOne(a, idx, op.newExId, op.cfg, build)
+    if (!res) continue
     if (res.inserted) inserted.push(res.index)
     const note = typeof op.note === 'string' && op.note.trim() ? ` (${op.note.trim()})` : ''
     notices.push(`Coach: ${nameOf(op.exId)} → ${nameOf(op.newExId)}${note}`)

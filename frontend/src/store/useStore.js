@@ -25,6 +25,8 @@ import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/co
 import { RTL_LANGS, exerciseNameFor } from '../lib/i18n-core.js'
 import { applyCoachLive } from '../lib/coach-live.js'
 import { buildSwapReplacement } from '../lib/swap-replacement.js'
+import { applyLiveOps, liveConfig, movedAny } from '../lib/live-ops.js'
+import { buildAddedEntry, addSeedConfig } from '../lib/active-exercise-add.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
@@ -1384,6 +1386,45 @@ export const useStore = create((set, get) => {
         clearTimeout(backupTm)
         backupTm = setTimeout(() => { backupTm = null; get().autoBackupNow() }, AUTO_BACKUP_SOON_MS)
       }
+    },
+    // Thilos Fork: Live-Aufträge von Coach und Claude, die der Spiegel des laufenden Trainings
+    // mitbringt (lib/live-mirror.js, thilo/docs/2026-12-06-live-session.md). Angewendet wie eine
+    // Änderung hier auf dem Gerät (update); die bestätigten oids stehen danach in active.liveDone,
+    // und der nächste Spiegel meldet sie dem Server. Der Hinweis und die Pause, die an einer Übung
+    // hängt (timer.forIdx), wie beim alten Live-Tausch (tellCoachLive). Zurück das Ergebnis oder null.
+    takeLiveOps(ops) {
+      const S0 = get().S
+      if (!S0?.active || !Array.isArray(ops) || !ops.length) return null
+      let r
+      try {
+        r = applyLiveOps(S0.active, ops, {
+          build: (current, exId, cfg, a) => buildSwapReplacement({ ...S0, active: a }, current, exId, cfg),
+          buildNew: (exId, cfg, a) => {
+            const st = { ...S0, active: a }
+            return buildAddedEntry(st, exId, liveConfig(addSeedConfig(st, exId), cfg))
+          },
+          nameOf: id => exerciseNameFor(exOr(id)),
+          unit: S0.unit,
+          onError: (e, op) => console.error('liveOps', op?.op, e),
+        })
+      } catch (e) { console.error('liveOps', e); return null }
+      if (!r.applied.length) return null
+      get().update(S => { S.active = r.active })
+      import('./useUI.js').then(({ useUI }) => {
+        const ui = useUI.getState()
+        if (movedAny(r.moved)) {
+          const tm = ui.timer
+          if (tm && Number.isInteger(tm.forIdx) && tm.forIdx < r.moved.length) {
+            const to = r.moved[tm.forIdx]
+            // Die Übung, an der die Pause hing, ist weg: nichts mehr, wofür sie läuft.
+            if (to == null) ui.stopRest()
+            else if (to !== tm.forIdx) useUI.setState({ timer: { ...tm, forIdx: to } })
+          }
+          if (ui.work) ui.stopWork()
+        }
+        if (r.notices.length) ui.toast(r.notices.join(' · '), { ms: 6000 })
+      }).catch(() => {})
+      return r
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by
